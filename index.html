@@ -344,6 +344,15 @@ html:has(body.night),body.night{background:#e9e0d0}body.night .studio-shell{back
 </style><style id="opening-spine-visibility">
 /* Hide the spine only on the three project opening spreads. */
 #viewer .book:has(> .spread.active > .opening-leaf)::after{display:none!important}
+</style><style id="reader-fullscreen-style">
+#viewer .viewer-head .reader-brand{margin-right:auto}#readerFullscreen{white-space:nowrap;margin-left:auto;margin-right:10px}
+#viewer.reader-fullscreen{padding:8px 16px!important;gap:6px!important;width:100vw;height:100vh;height:100dvh;box-sizing:border-box;background:#e6dfd0}
+#viewer.reader-fullscreen .viewer-head{min-height:32px;height:32px;max-width:none!important;width:100%!important}
+#viewer.reader-fullscreen .reader-brand small,#viewer.reader-fullscreen .reader-seal{display:none}
+#viewer.reader-fullscreen .reader-tabs{min-height:28px;margin:0 auto!important;padding-block:0!important}
+#viewer.reader-fullscreen .viewer-foot{min-height:36px!important;padding:0!important}
+#viewer.reader-fullscreen .close-btn{padding:6px 12px;font-size:13px}
+#viewer.reader-fullscreen .book{margin:0 auto!important}
 </style></head>
 <body>
 <main class="studio-shell" id="studioShell">
@@ -377,7 +386,7 @@ html:has(body.night),body.night{background:#e9e0d0}body.night .studio-shell{back
 
 
 <section class="viewer" id="viewer" aria-modal="true" role="dialog" aria-label="作品集阅读器">
- <header class="viewer-head"><div class="reader-brand"><span class="reader-seal" aria-hidden="true">徐</span><div><strong>作品集</strong><small id="readerSectionName" aria-live="polite">目录 · 项目与设计过程</small></div></div><button class="close-btn" id="closeViewer">收起作品集 ×</button></header><nav class="reader-tabs" aria-label="作品集章节"><button data-jump="0" data-chapter="index">目录</button><button data-jump="1" data-chapter="agent">数据开发 Agent</button><button data-jump="5" data-chapter="sports">智慧体育学生助手</button><button data-jump="9" data-chapter="operations">智慧体育大屏</button></nav>
+ <header class="viewer-head"><div class="reader-brand"><span class="reader-seal" aria-hidden="true">徐</span><div><strong>作品集</strong><small id="readerSectionName" aria-live="polite">目录 · 项目与设计过程</small></div></div><button class="close-btn" id="readerFullscreen" aria-pressed="false" title="全屏查看作品集，按 Esc 退出">全屏查看 ⤢</button><button class="close-btn" id="closeViewer">收起作品集 ×</button></header><nav class="reader-tabs" aria-label="作品集章节"><button data-jump="0" data-chapter="index">目录</button><button data-jump="1" data-chapter="agent">数据开发 Agent</button><button data-jump="5" data-chapter="sports">智慧体育学生助手</button><button data-jump="9" data-chapter="operations">智慧体育大屏</button></nav>
  <div class="book" id="book">
 <article class="spread active" data-spread="0">
 <section data-leaf="left" class="page editorial-page visual-page collection-page collection-left">
@@ -28991,5 +29000,18 @@ document.addEventListener('DOMContentLoaded', function(){
  dialog.addEventListener('close',()=>{view.replaceChildren();dialog.classList.remove('full-file-view');trigger?.focus();});
  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
 })();
-</script><script>(()=>{const book=document.getElementById('book'),viewer=document.getElementById('viewer');function fit(){if(!viewer.classList.contains('open'))return;const head=document.querySelector('.viewer-head'),tabs=document.querySelector('.reader-tabs'),foot=document.querySelector('.viewer-foot');const chrome=[head,tabs,foot].reduce((a,e)=>a+(e?.getBoundingClientRect().height||0),0)+130;const scale=Math.min(1,(innerWidth-96)/1280,(innerHeight-chrome)/820);book.style.zoom=String(Math.max(.15,scale));book.dataset.bookScale=String(Math.max(.15,scale));}new MutationObserver(fit).observe(viewer,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',fit);fit();})();
+</script><script>(()=>{const book=document.getElementById('book'),viewer=document.getElementById('viewer');function fit(){if(!viewer.classList.contains('open')||viewer.classList.contains('reader-fullscreen'))return;const head=document.querySelector('.viewer-head'),tabs=document.querySelector('.reader-tabs'),foot=document.querySelector('.viewer-foot');const chrome=[head,tabs,foot].reduce((a,e)=>a+(e?.getBoundingClientRect().height||0),0)+130;const scale=Math.min(1,(innerWidth-96)/1280,(innerHeight-chrome)/820);book.style.zoom=String(Math.max(.15,scale));book.dataset.bookScale=String(Math.max(.15,scale));}new MutationObserver(fit).observe(viewer,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',fit);fit();})();
+</script><script>(()=>{
+ const viewer=document.getElementById('viewer'),book=document.getElementById('book'),button=document.getElementById('readerFullscreen');
+ let owned=false;
+ function fit(){if(!viewer.classList.contains('reader-fullscreen'))return;const head=viewer.querySelector('.viewer-head'),tabs=viewer.querySelector('.reader-tabs'),foot=viewer.querySelector('.viewer-foot');const chrome=[head,tabs,foot].reduce((sum,e)=>sum+(e?e.getBoundingClientRect().height:0),0)+32;const scale=Math.max(.15,Math.min((innerWidth-32)/1280,(innerHeight-chrome)/820));book.style.zoom=String(scale);book.dataset.bookScale=String(scale);}
+ function state(on){viewer.classList.toggle('reader-fullscreen',on);button.textContent=on?'退出全屏 ⤡':'全屏查看 ⤢';button.setAttribute('aria-pressed',String(on));requestAnimationFrame(()=>{if(on)fit();else window.dispatchEvent(new Event('resize'));});}
+ async function leave(){state(false);if(owned&&document.fullscreenElement){try{await document.exitFullscreen();}catch{}}owned=false;}
+ button.addEventListener('click',async()=>{if(viewer.classList.contains('reader-fullscreen')){await leave();return;}state(true);if(!document.fullscreenElement&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();owned=true;}catch{/* Expanded reading still works when fullscreen is unavailable. */}}requestAnimationFrame(fit);});
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&owned){owned=false;state(false);}else requestAnimationFrame(fit);});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewer.classList.contains('reader-fullscreen')){e.preventDefault();e.stopImmediatePropagation();leave();}},true);
+ document.getElementById('closeViewer').addEventListener('click',()=>{if(viewer.classList.contains('reader-fullscreen'))leave();});
+ new MutationObserver(()=>{if(!viewer.classList.contains('open')&&viewer.classList.contains('reader-fullscreen'))leave();else fit();}).observe(viewer,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('resize',()=>requestAnimationFrame(fit));
+})();
 </script></body></html>
